@@ -46,19 +46,20 @@ test("server-renders the finished Basement Boys homepage", async () => {
   assert.match(html, /github\.com\/ChristFollower873461\/dripcouncil/);
   assert.match(
     html,
-    /href="https:\/\/dripcouncil\.org"[^>]*aria-label="Open the live Drip Council"/,
+    /href="https:\/\/dripcouncil\.org"[^>]*aria-label="Try a case: Drip Council \(opens in a new tab\)"/,
   );
   assert.match(html, /github\.com\/ChristFollower873461\/codexvault/);
   assert.match(
     html,
-    /href="https:\/\/vault\.basementboys\.org"[^>]*aria-label="Open the live CodexVault"/,
+    /href="https:\/\/vault\.basementboys\.org"[^>]*aria-label="View walkthrough: CodexVault \(opens in a new tab\)"/,
   );
   assert.match(html, /safe browser walkthrough/i);
   assert.match(html, /github\.com\/ChristFollower873461\/pjario-staltman/);
   assert.match(html, /compact operating system for agent-built software/i);
   assert.match(html, /Quiet Aggregate/);
   assert.match(html, /independently repeated, verified findings/i);
-  assert.doesNotMatch(html, /aria-label="Open the live Pjario Staltman"/);
+  assert.doesNotMatch(html, /class="project-source project-live"[^>]*aria-label="[^"]*Pjario Staltman/);
+  assert.doesNotMatch(html, /aria-label="Open the live /);
   assert.match(
     html,
     /github\.com\/ChristFollower873461\/sleeper-draft-command-center/,
@@ -67,7 +68,7 @@ test("server-renders the finished Basement Boys homepage", async () => {
   assert.match(html, /read-only live and manual Sleeper draft rooms/i);
   assert.match(
     html,
-    /aria-label="Open the Sleeper Draft Command Center project page"/,
+    /aria-label="Explore \+ install: Sleeper Draft Command Center"/,
   );
   assert.match(html, /Explore \+ install/);
   const localProjectLink = html.match(/<a[^>]*href="\/sleeper-draft-command-center"[^>]*>/)?.[0];
@@ -81,6 +82,118 @@ test("server-renders the finished Basement Boys homepage", async () => {
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
   assert.doesNotMatch(html, /href="http:\/\//i);
   assert.doesNotMatch(html, /\/_vinext\/image/);
+});
+
+test("puts the project index within reach and keeps every destination", async () => {
+  const response = await fetchBuilt();
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  // Visible text of a rendered fragment: drop markup (comments included) until none is left.
+  const text = (fragment) => {
+    let value = fragment;
+    let previous;
+    do {
+      previous = value;
+      value = value.replace(/<[^>]+>/g, "");
+    } while (value !== previous);
+    return value.replace(/\s+/g, " ").trim();
+  };
+  const attr = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+
+  // Section order: poster, then the index, then About, then the machine routes.
+  const order = ['id="top"', 'id="projects"', 'aria-label="Basement Boys statistics"', 'id="about"', 'id="machine"']
+    .map((marker) => html.indexOf(marker));
+  assert.ok(order.every((index) => index > 0), "every section marker is rendered");
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), "hero, projects, stats, about, machine in that order");
+
+  // Projects leads the header nav (the phone header shows only the first nav link).
+  const nav = html.match(/<nav aria-label="Primary navigation">([\s\S]*?)<\/nav>/)?.[1] ?? "";
+  assert.deepEqual(
+    [...nav.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((link) => [link[1], link[2]]),
+    [["#projects", "Projects"], ["#about", "About"], ["#machine", "Machine stuff"]],
+  );
+  assert.match(html, /<a href="#projects"[^>]*>Browse open source/);
+
+  // Anchors, skip link and agent hooks stay where machines and people expect them.
+  assert.match(html, /<a class="skip-link" href="#main">/);
+  for (const id of ["top", "main", "projects", "about", "machine"]) {
+    assert.equal(html.split(` id="${id}"`).length - 1, 1, `one #${id} anchor`);
+  }
+  for (const hook of ["navigation", "site-summary", "name", "about", "topics"]) {
+    assert.match(html, new RegExp(`data-agent="${hook}"`));
+  }
+
+  const rows = html.match(/<article class="project-row">[\s\S]*?<\/article>/g) ?? [];
+  const expected = [
+    ["OSS-001", "Robotics Sandbox", "robotics-sandbox-spec", "https://robotics.basementboys.org", "Open the workbench"],
+    ["OSS-002", "Drip Council", "dripcouncil", "https://dripcouncil.org", "Try a case"],
+    ["OSS-003", "CodexVault", "codexvault", "https://vault.basementboys.org", "View walkthrough"],
+    ["OSS-004", "Pjario Staltman", "pjario-staltman", null, null],
+    ["OSS-005", "Sleeper Draft Command Center", "sleeper-draft-command-center", "/sleeper-draft-command-center", "Explore + install"],
+  ];
+  assert.equal(rows.length, expected.length);
+
+  let externalDemos = 0;
+  let sameTabJourneys = 0;
+  rows.forEach((row, index) => {
+    const [id, title, repo, demoHref, demoLabel] = expected[index];
+    assert.equal(text(row.match(/<span class="project-id">[\s\S]*?<\/span>/)[0]), id, "numbered rows stay numbered");
+    assert.equal(text(row.match(/<h3>[\s\S]*?<\/h3>/)[0]), title);
+
+    // A short task leads, the technical detail follows.
+    const task = row.indexOf('<p class="project-task">');
+    const detail = row.indexOf('<p class="project-detail">');
+    assert.ok(task > 0 && detail > task, `${title} leads with a task, then the detail`);
+    const taskText = text(row.match(/<p class="project-task">[\s\S]*?<\/p>/)[0]);
+    const detailText = text(row.match(/<p class="project-detail">[\s\S]*?<\/p>/)[0]);
+    assert.ok(taskText.length > 0 && taskText.length < detailText.length, `${title} task is the short line`);
+
+    const links = [...row.matchAll(/<a\s[^>]*>[\s\S]*?<\/a>/g)].map((match) => {
+      const tag = match[0].match(/<a\s[^>]*>/)[0];
+      return {
+        tag,
+        href: attr(tag, "href"),
+        name: attr(tag, "aria-label"),
+        label: text(match[0]).replace(/\s*[↗→]$/, ""),
+      };
+    });
+    assert.equal(links.length, demoHref ? 2 : 1, `${title} link count`);
+
+    const source = links.at(-1);
+    assert.equal(source.href, `https://github.com/ChristFollower873461/${repo}`);
+    assert.equal(source.label, "MIT / GitHub");
+    assert.match(source.tag, /target="_blank"/);
+    assert.match(source.tag, /rel="noreferrer"/);
+    assert.doesNotMatch(source.tag, /project-live/, "source link stays visually distinct from the action");
+
+    if (demoHref) {
+      const demo = links[0];
+      assert.equal(demo.href, demoHref);
+      assert.equal(demo.label, demoLabel);
+      assert.match(demo.tag, /project-live/);
+      if (demoHref.startsWith("/")) {
+        sameTabJourneys += 1;
+        assert.doesNotMatch(demo.tag, /target=|rel=/);
+      } else {
+        externalDemos += 1;
+        assert.match(demo.tag, /target="_blank"/);
+        assert.match(demo.tag, /rel="noreferrer"/);
+      }
+    }
+
+    // Accessible names start with the visible label and name the project.
+    for (const link of links) {
+      assert.ok(link.name.startsWith(link.label), `"${link.name}" starts with visible label "${link.label}"`);
+      assert.ok(link.name.includes(title), `"${link.name}" names ${title}`);
+      assert.equal(
+        link.name.endsWith(" (opens in a new tab)"),
+        link.tag.includes('target="_blank"'),
+        `"${link.name}" says it opens a new tab only when it does`,
+      );
+    }
+  });
+  assert.equal(externalDemos, 3, "three external demos");
+  assert.equal(sameTabJourneys, 1, "one same-tab Sleeper journey");
 });
 
 test("publishes a searchable Sleeper Draft Command Center project page", async () => {
