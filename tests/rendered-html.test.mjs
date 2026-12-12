@@ -88,7 +88,16 @@ test("puts the project index within reach and keeps every destination", async ()
   const response = await fetchBuilt();
   assert.equal(response.status, 200);
   const html = await response.text();
-  const text = (fragment) => fragment.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  // Visible text of a rendered fragment: drop markup (comments included) until none is left.
+  const text = (fragment) => {
+    let value = fragment;
+    let previous;
+    do {
+      previous = value;
+      value = value.replace(/<[^>]+>/g, "");
+    } while (value !== previous);
+    return value.replace(/\s+/g, " ").trim();
+  };
   const attr = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
 
   // Section order: poster, then the index, then About, then the machine routes.
