@@ -103,7 +103,7 @@ export default function Home() {
             <span>Basement</span>{" "}
             <span>Boys</span>
           </h1>
-          <div className="hero-stamp" aria-label="Basement Boys mark">
+          <div className="hero-stamp" role="img" aria-label="Basement Boys mark">
             <img src="/bb-mark.svg" alt="" width="160" height="160" />
           </div>
         </div>
