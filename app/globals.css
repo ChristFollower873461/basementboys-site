@@ -5,7 +5,8 @@
   --bone: #eee9dc;
   --orange: #f05a24;
   --signal: #d7ff38;
-  --muted: #847f73;
+  /* Dark enough for 4.5:1 on bone (was #847f73 at 3.3:1). Used on bone only. */
+  --muted: #69655b;
   --line-dark: rgba(17, 17, 15, 0.42);
   --line-light: rgba(238, 233, 220, 0.35);
   --page: min(1540px, calc(100vw - 48px));
@@ -84,6 +85,7 @@ a {
 
 .header-name {
   width: fit-content;
+  min-height: 24px;
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -596,7 +598,7 @@ a {
 }
 
 .route-list code {
-  color: rgba(17, 17, 15, 0.64);
+  color: rgba(17, 17, 15, 0.88);
 }
 
 .route-list b {
@@ -638,6 +640,10 @@ a {
 
 .site-footer > a {
   justify-self: end;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
   color: var(--ink);
   text-underline-offset: 5px;
 }
@@ -1404,4 +1410,13 @@ a:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/* Small mono links need a tap target at least 24px tall without changing how they look. */
+.sdcc-boundary a,
+.sdcc-footer a {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
 }

@@ -259,7 +259,7 @@ test("sets browser safety headers on public responses", async () => {
   assert.equal(response.headers.get("cross-origin-opener-policy"), "same-origin");
   assert.equal(
     response.headers.get("strict-transport-security"),
-    "max-age=300",
+    "max-age=31536000",
   );
   assert.match(response.headers.get("permissions-policy") ?? "", /payment=\(\)/);
 

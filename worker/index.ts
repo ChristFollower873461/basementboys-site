@@ -25,7 +25,9 @@ function secureResponse(response: Response): Response {
   headers.set("cross-origin-opener-policy", "same-origin");
   headers.set("permissions-policy", "camera=(), geolocation=(), microphone=(), payment=(), usb=()");
   headers.set("referrer-policy", "strict-origin-when-cross-origin");
-  headers.set("strict-transport-security", "max-age=300");
+  // One year, this host only. No includeSubDomains or preload: other basementboys.org
+  // subdomains are separate deployments and have not been reviewed for it.
+  headers.set("strict-transport-security", "max-age=31536000");
   headers.set("x-content-type-options", "nosniff");
   headers.set("x-frame-options", "DENY");
 

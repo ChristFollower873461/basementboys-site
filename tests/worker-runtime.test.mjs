@@ -15,7 +15,7 @@ function assertSafetyHeaders(response) {
     "x-frame-options": "DENY",
     "referrer-policy": "strict-origin-when-cross-origin",
     "cross-origin-opener-policy": "same-origin",
-    "strict-transport-security": "max-age=300",
+    "strict-transport-security": "max-age=31536000",
   })) {
     assert.equal(response.headers.get(name), expected, name);
   }
